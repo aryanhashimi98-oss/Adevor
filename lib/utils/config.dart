@@ -1,0 +1,7 @@
+/// Supabase configuration
+/// Replace these with your actual Supabase project credentials
+class SupabaseConfig {
+  static const String supabaseUrl = 'YOUR_SUPABASE_URL';
+  static const String supabaseAnonKey = 'YOUR_SUPABASE_ANON_KEY';
+}
+
