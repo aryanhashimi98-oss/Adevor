@@ -15,7 +15,9 @@ enum BookingStatus {
 class BookingModel {
   final String id;
   @JsonKey(name: 'request_id')
-  final String requestId;
+  final String? requestId; // Optional - for backward compatibility
+  @JsonKey(name: 'listing_id')
+  final String? listingId; // For service listing bookings
   @JsonKey(name: 'professional_id')
   final String professionalId;
   @JsonKey(name: 'user_id')
@@ -30,7 +32,8 @@ class BookingModel {
 
   BookingModel({
     required this.id,
-    required this.requestId,
+    this.requestId,
+    this.listingId,
     required this.professionalId,
     required this.userId,
     required this.selectedTime,
@@ -48,6 +51,7 @@ class BookingModel {
   BookingModel copyWith({
     String? id,
     String? requestId,
+    String? listingId,
     String? professionalId,
     String? userId,
     DateTime? selectedTime,
@@ -59,6 +63,7 @@ class BookingModel {
     return BookingModel(
       id: id ?? this.id,
       requestId: requestId ?? this.requestId,
+      listingId: listingId ?? this.listingId,
       professionalId: professionalId ?? this.professionalId,
       userId: userId ?? this.userId,
       selectedTime: selectedTime ?? this.selectedTime,

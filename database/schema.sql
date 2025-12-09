@@ -43,10 +43,38 @@ CREATE TABLE IF NOT EXISTS professionals (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- Availability table for professionals
+CREATE TABLE IF NOT EXISTS availability (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  professional_id UUID NOT NULL REFERENCES professionals(id) ON DELETE CASCADE,
+  start_time TIMESTAMPTZ NOT NULL,
+  end_time TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  CONSTRAINT check_time_order CHECK (end_time > start_time)
+);
+
+-- Service listings table (professionals post their services here)
+CREATE TABLE IF NOT EXISTS service_listings (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  professional_id UUID NOT NULL REFERENCES professionals(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL,
+  category TEXT NOT NULL,
+  price NUMERIC(10, 2) NOT NULL,
+  price_type TEXT NOT NULL DEFAULT 'hourly' CHECK (price_type IN ('hourly', 'fixed')),
+  duration INTEGER, -- Duration in minutes (for fixed price services)
+  location TEXT,
+  photos TEXT[],
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive', 'sold_out')),
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 -- Bookings table
 CREATE TABLE IF NOT EXISTS bookings (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  request_id UUID NOT NULL REFERENCES advice_requests(id) ON DELETE CASCADE,
+  request_id UUID REFERENCES advice_requests(id) ON DELETE CASCADE, -- Optional for backward compatibility
+  listing_id UUID REFERENCES service_listings(id) ON DELETE CASCADE, -- For service listing bookings
   professional_id UUID NOT NULL REFERENCES professionals(id) ON DELETE CASCADE,
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   selected_time TIMESTAMPTZ NOT NULL,
@@ -80,9 +108,16 @@ CREATE INDEX IF NOT EXISTS idx_advice_requests_user_id ON advice_requests(user_i
 CREATE INDEX IF NOT EXISTS idx_advice_requests_status ON advice_requests(status);
 CREATE INDEX IF NOT EXISTS idx_advice_requests_category ON advice_requests(category);
 CREATE INDEX IF NOT EXISTS idx_professionals_user_id ON professionals(user_id);
+CREATE INDEX IF NOT EXISTS idx_service_listings_professional_id ON service_listings(professional_id);
+CREATE INDEX IF NOT EXISTS idx_service_listings_category ON service_listings(category);
+CREATE INDEX IF NOT EXISTS idx_service_listings_status ON service_listings(status);
+CREATE INDEX IF NOT EXISTS idx_availability_professional_id ON availability(professional_id);
+CREATE INDEX IF NOT EXISTS idx_availability_start_time ON availability(start_time);
+CREATE INDEX IF NOT EXISTS idx_availability_end_time ON availability(end_time);
 CREATE INDEX IF NOT EXISTS idx_bookings_request_id ON bookings(request_id);
 CREATE INDEX IF NOT EXISTS idx_bookings_professional_id ON bookings(professional_id);
 CREATE INDEX IF NOT EXISTS idx_bookings_user_id ON bookings(user_id);
+CREATE INDEX IF NOT EXISTS idx_bookings_listing_id ON bookings(listing_id);
 CREATE INDEX IF NOT EXISTS idx_chats_user1_id ON chats(user1_id);
 CREATE INDEX IF NOT EXISTS idx_chats_user2_id ON chats(user2_id);
 CREATE INDEX IF NOT EXISTS idx_messages_chat_id ON messages(chat_id);
@@ -93,6 +128,8 @@ CREATE INDEX IF NOT EXISTS idx_messages_receiver_id ON messages(receiver_id);
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE advice_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE professionals ENABLE ROW LEVEL SECURITY;
+ALTER TABLE service_listings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE availability ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bookings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE chats ENABLE ROW LEVEL SECURITY;
 ALTER TABLE messages ENABLE ROW LEVEL SECURITY;
@@ -139,6 +176,42 @@ CREATE POLICY "Users can create professional profile"
 CREATE POLICY "Users can update own professional profile"
   ON professionals FOR UPDATE
   USING (user_id = auth.uid());
+
+-- RLS Policies for service_listings
+CREATE POLICY "Anyone can view active listings"
+  ON service_listings FOR SELECT
+  USING (status = 'active' OR professional_id IN (
+    SELECT id FROM professionals WHERE user_id = auth.uid()
+  ));
+
+CREATE POLICY "Professionals can create listings"
+  ON service_listings FOR INSERT
+  WITH CHECK (professional_id IN (
+    SELECT id FROM professionals WHERE user_id = auth.uid()
+  ));
+
+CREATE POLICY "Professionals can update own listings"
+  ON service_listings FOR UPDATE
+  USING (professional_id IN (
+    SELECT id FROM professionals WHERE user_id = auth.uid()
+  ));
+
+CREATE POLICY "Professionals can delete own listings"
+  ON service_listings FOR DELETE
+  USING (professional_id IN (
+    SELECT id FROM professionals WHERE user_id = auth.uid()
+  ));
+
+-- RLS Policies for availability
+CREATE POLICY "Anyone can view availability"
+  ON availability FOR SELECT
+  USING (true);
+
+CREATE POLICY "Professionals can manage own availability"
+  ON availability FOR ALL
+  USING (professional_id IN (
+    SELECT id FROM professionals WHERE user_id = auth.uid()
+  ));
 
 -- RLS Policies for bookings
 CREATE POLICY "Users can view own bookings"

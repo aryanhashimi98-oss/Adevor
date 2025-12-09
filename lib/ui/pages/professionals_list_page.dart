@@ -29,11 +29,11 @@ class _ProfessionalsListPageState
   Widget build(BuildContext context) {
     // Use persistent state provider instead of local state
     final selectedCategory = ref.watch(selectedProfessionalCategoryProvider);
-    final filters = ProfessionalFilters(
-      category: selectedCategory,
-      maxHourlyRate: null,
-    );
-    final professionalsAsync = ref.watch(professionalsProvider(filters));
+    // Create a stable key for the provider
+    final filterKey = selectedCategory == null 
+        ? 'all' 
+        : 'category:$selectedCategory';
+    final professionalsAsync = ref.watch(professionalsProvider(filterKey));
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F5),
@@ -212,7 +212,30 @@ class _ProfessionalsListPageState
                             error: (error, stack) => Center(
                               child: Padding(
                                 padding: const EdgeInsets.all(48),
-                                child: Text('Error: $error'),
+                                child: Column(
+                                  children: [
+                                    Icon(
+                                      Icons.error_outline,
+                                      size: 64,
+                                      color: Colors.red.shade400,
+                                    ),
+                                    const SizedBox(height: 16),
+                                    Text(
+                                      'Error loading advisers',
+                                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                            color: Colors.grey.shade600,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      error.toString(),
+                                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                            color: Colors.grey.shade500,
+                                          ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
@@ -243,20 +266,47 @@ class _CategoryChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FilterChip(
-      label: Text(label),
-      selected: isSelected,
-      onSelected: (_) => onTap(),
-      selectedColor: Colors.white.withOpacity(0.3),
-      checkmarkColor: Colors.white,
-      backgroundColor: Colors.white.withOpacity(0.1),
-      labelStyle: TextStyle(
-        color: Colors.white,
-        fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-      ),
-      side: BorderSide(
-        color: Colors.white.withOpacity(0.3),
-        width: 1,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          decoration: BoxDecoration(
+            color: isSelected ? Colors.white : Colors.white.withOpacity(0.15),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isSelected 
+                  ? Colors.white
+                  : Colors.white.withOpacity(0.4),
+              width: isSelected ? 2 : 1,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (isSelected) ...[
+                Icon(
+                  Icons.check_circle,
+                  size: 18,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                label,
+                style: TextStyle(
+                  color: isSelected 
+                      ? Theme.of(context).colorScheme.primary
+                      : Colors.white,
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                  fontSize: 14,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -3,7 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/professional_provider.dart';
 import '../../providers/auth_provider.dart';
-import '../../services/user_service.dart';
+import '../../providers/chat_provider.dart';
+import '../../providers/service_listing_provider.dart';
 import '../widgets/navigation_bar.dart';
 
 /// Professional profile page
@@ -90,35 +91,44 @@ class ProfessionalProfilePage extends ConsumerWidget {
                                     ],
                                   ),
                                 ),
-                                if (currentUser != null && currentUser.id != professional.userId)
-                                  ElevatedButton(
-                                    onPressed: () {
-                                      // Show dialog to create request or select existing
-                                      showDialog(
-                                        context: context,
-                                        builder: (context) => AlertDialog(
-                                          title: const Text('Book Consultation'),
-                                          content: const Text(
-                                            'To book a consultation, please create a request first from the Home page, then you can book with this professional.',
-                                          ),
-                                          actions: [
-                                            TextButton(
-                                              onPressed: () => Navigator.pop(context),
-                                              child: const Text('Cancel'),
-                                            ),
-                                            TextButton(
-                                              onPressed: () {
-                                                Navigator.pop(context);
-                                                context.go('/post-request');
-                                              },
-                                              child: const Text('Create Request'),
-                                            ),
-                                          ],
-                                        ),
-                                      );
+                                if (currentUser != null && currentUser.id != professional.userId) ...[
+                                  ElevatedButton.icon(
+                                    onPressed: () async {
+                                      // Contact Advisor - create or fetch chat
+                                      try {
+                                        final chatService = ref.read(chatServiceProvider);
+                                        final chat = await chatService.getOrCreateChat(
+                                          user1Id: currentUser.id,
+                                          user2Id: professional.userId,
+                                        );
+                                        if (context.mounted) {
+                                          context.go('/chat/${chat.id}');
+                                        }
+                                      } catch (e) {
+                                        if (context.mounted) {
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            SnackBar(content: Text('Error: $e')),
+                                          );
+                                        }
+                                      }
                                     },
-                                    child: const Text('Book Consultation'),
+                                    icon: const Icon(Icons.message),
+                                    label: const Text('Contact Advisor'),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Theme.of(context).colorScheme.primary,
+                                      foregroundColor: Colors.white,
+                                    ),
                                   ),
+                                  const SizedBox(width: 12),
+                                  OutlinedButton.icon(
+                                    onPressed: () {
+                                      // Navigate to browse listings page
+                                      context.go('/listings');
+                                    },
+                                    icon: const Icon(Icons.calendar_today),
+                                    label: const Text('View Services'),
+                                  ),
+                                ],
                               ],
                             ),
                             const SizedBox(height: 32),
@@ -170,6 +180,48 @@ class ProfessionalProfilePage extends ConsumerWidget {
                                 style: Theme.of(context).textTheme.bodyLarge,
                               ),
                             ],
+                            // Service Listings Section
+                            const SizedBox(height: 32),
+                            Text(
+                              'Services',
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: 16),
+                            ref.watch(professionalListingsProvider(professional.id)).when(
+                              data: (listings) {
+                                if (listings.isEmpty) {
+                                  return Text(
+                                    'No services available yet',
+                                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                          color: Colors.grey.shade600,
+                                        ),
+                                  );
+                                }
+                                return Column(
+                                  children: listings.map((listing) {
+                                    return Card(
+                                      margin: const EdgeInsets.only(bottom: 12),
+                                      child: ListTile(
+                                        title: Text(listing.title),
+                                        subtitle: Text(listing.description),
+                                        trailing: Text(
+                                          listing.formattedPrice,
+                                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                                color: Theme.of(context).colorScheme.primary,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                        ),
+                                        onTap: () {
+                                          context.go('/listing/${listing.id}');
+                                        },
+                                      ),
+                                    );
+                                  }).toList(),
+                                );
+                              },
+                              loading: () => const Center(child: CircularProgressIndicator()),
+                              error: (error, stack) => Text('Error loading services: $error'),
+                            ),
                           ],
                         ),
                       ),

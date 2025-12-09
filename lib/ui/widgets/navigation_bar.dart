@@ -70,13 +70,25 @@ class AppNavigationBar extends ConsumerWidget {
                 _NavButton(
                   label: 'Find Adviser',
                   isActive: currentPath == '/professionals' || currentPath == '/home' || currentPath == '/',
-                  onTap: () => context.go('/professionals'),
+                  onTap: () => context.go('/home'),
+                ),
+                const SizedBox(width: 8),
+                _NavButton(
+                  label: 'Advice Requests',
+                  isActive: currentPath == '/advice-requests',
+                  onTap: () => context.go('/advice-requests'),
                 ),
                 const SizedBox(width: 8),
                 _NavButton(
                   label: 'Giving Advice',
                   isActive: currentPath == '/my-professional-services' || currentPath == '/my-requests',
-                  onTap: () => context.go('/my-professional-services'),
+                  onTap: () {
+                    if (currentUser.isProfessional) {
+                      context.go('/my-professional-services');
+                    } else {
+                      context.go('/profile-settings');
+                    }
+                  },
                 ),
               ],
               const Spacer(),
@@ -92,7 +104,7 @@ class AppNavigationBar extends ConsumerWidget {
                           radius: 16,
                           backgroundColor: Theme.of(context).colorScheme.primary,
                           child: Text(
-                            currentUser?.fullName?.substring(0, 1).toUpperCase() ?? 'U',
+                            (currentUser.fullName?.substring(0, 1) ?? 'U').toUpperCase(),
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 14,
@@ -111,7 +123,7 @@ class AppNavigationBar extends ConsumerWidget {
                         children: [
                           const Icon(Icons.person, size: 20),
                           const SizedBox(width: 12),
-                          Text(currentUser?.fullName ?? 'Profile'),
+                          Text(currentUser.fullName ?? 'Profile'),
                         ],
                       ),
                     ),

@@ -15,6 +15,13 @@ import '../ui/pages/chat_page.dart';
 import '../ui/pages/my_requests_page.dart';
 import '../ui/pages/my_professional_services_page.dart';
 import '../ui/pages/profile_settings_page.dart';
+import '../ui/pages/advice_requests_page.dart';
+import '../ui/pages/listings_browse_page.dart';
+import '../ui/pages/listing_detail_page.dart';
+import '../ui/pages/book_listing_page.dart';
+import '../ui/pages/create_listing_page.dart';
+import '../ui/pages/my_listings_page.dart';
+import '../ui/pages/availability_management_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   // Create router with error handling
@@ -36,8 +43,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         final isLoggingIn = state.matchedLocation == '/login' ||
             state.matchedLocation == '/register';
 
-        // Allow access to landing page and login page without auth
-        if (!isLoggedIn && !isLoggingIn && state.matchedLocation != '/') {
+        // Allow access to landing page, login page, and professionals page without auth
+        final publicRoutes = ['/', '/login', '/professionals'];
+        if (!isLoggedIn && !isLoggingIn && !publicRoutes.contains(state.matchedLocation)) {
           return '/login';
         }
 
@@ -128,6 +136,51 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/profile-settings',
         builder: (context, state) => const ProfileSettingsPage(),
+      ),
+      GoRoute(
+        path: '/advice-requests',
+        builder: (context, state) => const AdviceRequestsPage(),
+      ),
+      GoRoute(
+        path: '/listings',
+        builder: (context, state) => const ListingsBrowsePage(),
+      ),
+      GoRoute(
+        path: '/listing/:id',
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          return ListingDetailPage(listingId: id);
+        },
+      ),
+      GoRoute(
+        path: '/book-listing/:listingId/:professionalId',
+        builder: (context, state) {
+          final listingId = state.pathParameters['listingId']!;
+          final professionalId = state.pathParameters['professionalId']!;
+          return BookListingPage(
+            listingId: listingId,
+            professionalId: professionalId,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/create-listing',
+        builder: (context, state) => const CreateListingPage(),
+      ),
+      GoRoute(
+        path: '/create-listing/:id',
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          return CreateListingPage(listingId: id);
+        },
+      ),
+      GoRoute(
+        path: '/my-listings',
+        builder: (context, state) => const MyListingsPage(),
+      ),
+      GoRoute(
+        path: '/availability',
+        builder: (context, state) => const AvailabilityManagementPage(),
       ),
     ],
     );

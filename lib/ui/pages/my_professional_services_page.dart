@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/professional_provider.dart';
-import '../../services/user_service.dart';
 import '../../models/professional_model.dart';
 import '../../utils/constants.dart';
 import '../widgets/navigation_bar.dart';
@@ -170,6 +169,10 @@ class _MyProfessionalServicesPageState
                                     isProfessional: _isProfessional,
                                   );
 
+                                  // Invalidate providers to refresh
+                                  ref.invalidate(professionalByUserIdProvider(currentUser.id));
+                                  ref.invalidate(currentUserProvider);
+
                                   if (mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
@@ -187,6 +190,27 @@ class _MyProfessionalServicesPageState
                               },
                               child: const Text('Save Changes'),
                             ),
+                          ),
+                          const SizedBox(height: 24),
+                          // Navigation to other professional features
+                          Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: () => context.go('/my-listings'),
+                                  icon: const Icon(Icons.list_alt),
+                                  label: const Text('My Listings'),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: () => context.go('/availability'),
+                                  icon: const Icon(Icons.calendar_today),
+                                  label: const Text('Availability'),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ],
